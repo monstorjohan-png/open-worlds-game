@@ -4634,6 +4634,48 @@ function updatePrompt(){
   }else{ state._promptCar=null; if(!pr.hidden)pr.hidden=true; }
 }
 
+/* ---------------- قتال حقيقي: ضربة اللاعب تؤذي وتُسقط الأعداء ---------------- */
+let strikeCd=0;
+function updateEnemiesOWG(dt){
+  if(!state.enemies) return;
+  for(const en of state.enemies){
+    if(en.dead){
+      if(state.elapsed-en.deadAt>8){
+        en.dead=false; en.hp=en.maxHp; en.rig.group.visible=true;
+        const p=freePoint(6,140); en.pos.set(p.x,groundY(p.x,p.z),p.z);
+      }
+      continue;
+    }
+    const dx=state.player.pos.x-en.pos.x, dz=state.player.pos.z-en.pos.z, d=Math.hypot(dx,dz);
+    if(d<18) en.rig.group.rotation.y=Math.atan2(dx,dz);
+    en.rig.group.position.y=groundY(en.pos.x,en.pos.z)+Math.abs(Math.sin(state.elapsed*2.2+en.pos.x))*0.1;
+    if(en.rig.armL){ en.rig.armL.rotation.x=Math.sin(state.elapsed*2.4)*0.3; en.rig.armR.rotation.x=-Math.sin(state.elapsed*2.4)*0.3; }
+    if(en.rig.blinkMat) en.rig.blinkMat.emissiveIntensity=(Math.sin(state.elapsed*6)>0?2.6:0.3);
+  }
+}
+function doStrikeOWG(){
+  if(state.mode!=='game'||strikeCd>0) return;
+  strikeCd=0.38;
+  const P=state.player, f={x:Math.sin(P.yaw),z:Math.cos(P.yaw)};
+  let hit=false;
+  for(const en of state.enemies||[]){
+    if(en.dead) continue;
+    const dx=en.pos.x-P.pos.x, dz=en.pos.z-P.pos.z, d=Math.hypot(dx,dz);
+    if(d<4.4 && d>0.01 && (dx/d*f.x+dz/d*f.z)>0.05){
+      hit=true; en.hp-=22;
+      burst(en.pos.clone().setY(en.pos.y+1.2), 0xff8a3c, 16, 4);
+      try{ AudioSys.bump(0.4); }catch(e){}
+      if(en.hp<=0){
+        en.dead=true; en.deadAt=state.elapsed; en.rig.group.visible=false;
+        state.coins=(state.coins||0)+60; state.score+=150;
+        burst(en.pos.clone().setY(en.pos.y+1), 0xfbbf24, 30, 6);
+        showToast('هزمت الروبوت! +150 نقطة و60 عملة');
+        updateScoreUI(); saveBest();
+      }
+    }
+  }
+  if(!hit) burst(new THREE.Vector3(P.pos.x+f.x*1.6,P.pos.y+1.1,P.pos.z+f.z*1.6), 0xfff2c0, 6, 2);
+}
 /* ---------------- Gems & mission ---------------- */
 function updateGems(dt){
   let nearest=null, nd=1e9;
@@ -8053,6 +8095,7 @@ addEventListener('keydown',e=>{
   AudioSys.ensure();
   if(state.mode==='game'){
     if(e.code==='KeyE'&&!e.repeat){ if(state.nearestPortal&&!state.currentCar) travelTo(state.nearestPortal.target); else toggleCar(); }
+    if(e.code==='KeyF'&&!e.repeat) doStrikeOWG();
     if(e.code==='KeyC'&&!e.repeat) cycleCamera();
     if(e.code==='KeyT'&&!e.repeat) toggleDayNight();
     if(e.code==='KeyM'&&!e.repeat) openBigMap();
@@ -10388,6 +10431,8 @@ function animate(){
     for(const car of state.traffic) updateTrafficCar(car,dt);
     updateParkedCoast(dt);
     updatePeds(dt);
+    updateEnemiesOWG(dt);
+    if(strikeCd>0) strikeCd-=dt;
     state.frameCount=(state.frameCount||0)+1;
     if(state.frameCount%2===0){ updateCreatures(dt*2); updateFlyers(dt*2); }
     updatePortals(dt);
