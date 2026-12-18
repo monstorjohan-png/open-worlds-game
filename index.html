@@ -3484,7 +3484,7 @@ function buildWorld(themeKey){
     });
   }
 
-  buildSkyWeather(scene, theme);
+  try{ buildSkyWeather(scene, theme); }catch(err){ console.warn('sky-weather:',err); }
   if(state._restoreRandom) state._restoreRandom();
   state.built=true;
   updateBestLabels();
@@ -7953,7 +7953,11 @@ async function playWorld(themeKey,cfg){
   const sameTheme = !cfg && !state.forceRebuild && state.themeKey===themeKey && state.built;
   state.forceRebuild=false;
   state.score=0;
-  if(!sameTheme){ try{ buildWorld(themeKey); } finally { if(state._restoreRandom) state._restoreRandom(); } }
+  if(!sameTheme){
+    try{ buildWorld(themeKey); }
+    catch(err){ hideLoading(); showToast('تعذّر بناء العالم — جرّب عالمًا آخر'); console.warn('buildWorld:',err); return; }
+    finally { if(state._restoreRandom) state._restoreRandom(); }
+  }
   resetRunState();
   updateScoreUI(); updateMissionUI();
   hideLoading();
