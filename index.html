@@ -954,11 +954,11 @@ if(isTouch) document.body.classList.add('touch');
 /* ---------------- Renderer ---------------- */
 let renderer;
 try{
-  renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+  renderer = new THREE.WebGLRenderer({antialias:!isTouch, powerPreference:'high-performance'});
 }catch(e){ $('#webglError').hidden=false; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !isTouch; // الهواتف تبدأ بدون ظلال للسلاسة؛ وزر الجودة يفعّلها
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -10471,7 +10471,7 @@ function animate(){
 const scene0=new THREE.Scene(); scene0.background=new THREE.Color(0x74bdf0);
 
 /* ---------------- Init ---------------- */
-if(isTouch){ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); const qs=$('#qualitySel'); if(qs) qs.value='med'; }
+if(isTouch){ renderer.setPixelRatio(1); const qs=$('#qualitySel'); if(qs) qs.value='low'; }
 try{ state.character=localStorage.getItem('owg_char')||state.character; }catch(e){}
 buildWorld('city');
 state.mode='menu';
