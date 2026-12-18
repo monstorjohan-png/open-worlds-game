@@ -11741,7 +11741,7 @@ function animate(){
     updateGems(dt);
     updateEffects(dt);
     try{ if(typeof updatePowers==='function') updatePowers(dt); }catch(e){}
-    try{ if(typeof updateWanted==='function') updateWanted(dt); }catch(e){}
+    // الشرطة معطّلة بطلب المستخدم: لا مطاردة ولا صفارة
     if(state._musicT===undefined||state.elapsed-state._musicT>1){ state._musicT=state.elapsed; try{ if(typeof updateMusic==='function') updateMusic(); }catch(e){} }
     if(state.mode==='game'){
       if(state.currentCar) updateCarDrive(dt);
